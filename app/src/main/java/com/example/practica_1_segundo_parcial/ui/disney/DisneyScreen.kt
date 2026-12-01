@@ -2,14 +2,14 @@ package com.example.practica_1_segundo_parcial.ui.disney
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -22,11 +22,16 @@ import com.example.practica_1_segundo_parcial.model.disneyCharacter
 import com.example.practica_1_segundo_parcial.ui.theme.Practica_1_Segundo_ParcialTheme
 
 @Composable
-fun DisneyScreen(modifier: Modifier = Modifier, viewModel: DisneyViewModel = viewModel()) {
+fun DisneyScreen(
+    modifier: Modifier = Modifier,
+    onVerFavoritos: (() -> Unit)? = null,
+    viewModel: DisneyViewModel = viewModel()
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     DisneyScreen(
         state = state,
         onLoadPage = { viewModel.load(it) },
+        onVerFavoritos = onVerFavoritos,
         modifier = modifier
     )
 }
@@ -35,11 +40,26 @@ fun DisneyScreen(modifier: Modifier = Modifier, viewModel: DisneyViewModel = vie
 fun DisneyScreen(
     state: DisneyState,
     onLoadPage: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onVerFavoritos: (() -> Unit)? = null
 ) {
     var selectedId by rememberSaveable { mutableStateOf<Int?>(null) }
     Column(modifier.fillMaxSize().padding(16.dp)) {
-        Text("Personajes de Disney", style = MaterialTheme.typography.headlineMedium)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Personajes de Disney", style = MaterialTheme.typography.headlineMedium)
+            if (onVerFavoritos != null) {
+                IconButton(onClick = onVerFavoritos) {
+                    Icon(
+                        imageVector = Icons.Default.Favorite,
+                        contentDescription = "Ver favoritos de Disney"
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(12.dp))
         when (val current = state) {
             DisneyState.Loading -> CircularProgressIndicator()

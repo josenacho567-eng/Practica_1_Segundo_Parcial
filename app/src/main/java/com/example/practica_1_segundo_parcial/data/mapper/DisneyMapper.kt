@@ -1,10 +1,13 @@
 package com.example.practica_1_segundo_parcial.data.mapper
 
+import com.example.practica_1_segundo_parcial.data.local.FavoritoDisneyEntity
 import com.example.practica_1_segundo_parcial.data.remote.dto.DisneyCharacterDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.DisneyInfoDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.DisneyResponseDto
 import com.example.practica_1_segundo_parcial.model.Data
+import com.example.practica_1_segundo_parcial.model.FavoritoItem
 import com.example.practica_1_segundo_parcial.model.Info
+import com.example.practica_1_segundo_parcial.model.OrigenFavorito
 import com.example.practica_1_segundo_parcial.model.disneyCharacter
 
 fun DisneyResponseDto.toDomain(): disneyCharacter = disneyCharacter(
@@ -31,4 +34,11 @@ fun DisneyInfoDto.toDomain(): Info = Info(
     nextPage = nextPage,
     previousPage = previousPage,
     totalPages = (totalPages ?: 1).coerceAtLeast(1)
+)
+
+fun FavoritoDisneyEntity.aFavoritoItem(): FavoritoItem = FavoritoItem(
+    id = id,
+    origen = OrigenFavorito.DISNEY,
+    nombre = nombre,
+    imagenUrl = imagenUrl
 )

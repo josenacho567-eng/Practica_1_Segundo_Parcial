@@ -1,5 +1,6 @@
 package com.example.practica_1_segundo_parcial.data.mapper
 
+import com.example.practica_1_segundo_parcial.data.local.FavoritoMonsterEntity
 import com.example.practica_1_segundo_parcial.data.remote.dto.AilmentDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.ConditionDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.ItemDto
@@ -11,6 +12,8 @@ import com.example.practica_1_segundo_parcial.data.remote.dto.ResistanceDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.RewardDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.SkillDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.WeaknessDto
+import com.example.practica_1_segundo_parcial.model.FavoritoItem
+import com.example.practica_1_segundo_parcial.model.OrigenFavorito
 import com.example.practica_1_segundo_parcial.modelMonster.Ailment
 import com.example.practica_1_segundo_parcial.modelMonster.Condition
 import com.example.practica_1_segundo_parcial.modelMonster.Item
@@ -99,4 +102,11 @@ fun ConditionDto.toDomain(): Condition = Condition(
     rank = rank.orEmpty(),
     subtype = subtype,
     type = type.orEmpty()
+)
+
+fun FavoritoMonsterEntity.aFavoritoItem(): FavoritoItem = FavoritoItem(
+    id = id,
+    origen = OrigenFavorito.MONSTER_HUNTER,
+    nombre = nombre,
+    imagenUrl = imagenUrl
 )

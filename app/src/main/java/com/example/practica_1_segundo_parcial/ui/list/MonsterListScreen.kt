@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -52,6 +53,7 @@ import com.example.practica_1_segundo_parcial.ui.theme.Practica_1_Segundo_Parcia
 fun MonsterListScreen(
     onMonsterClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onVerFavoritos: (() -> Unit)? = null,
     viewModel: MonsterListViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -64,6 +66,11 @@ fun MonsterListScreen(
                 title = { Text("Bestiario MHW") },
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 actions = {
+                    if (onVerFavoritos != null) {
+                        IconButton(onClick = onVerFavoritos) {
+                            Icon(Icons.Default.Favorite, contentDescription = "Ver favoritos")
+                        }
+                    }
                     IconButton(onClick = viewModel::recargar) {
                         Icon(Icons.Default.Refresh, contentDescription = "Actualizar")
                     }
