@@ -110,3 +110,9 @@ fun FavoritoMonsterEntity.aFavoritoItem(): FavoritoItem = FavoritoItem(
     nombre = nombre,
     imagenUrl = imagenUrl
 )
+
+fun MonsterItem.aEntidad(): FavoritoMonsterEntity = FavoritoMonsterEntity(
+    id = id,
+    nombre = name,
+    imagenUrl = null
+)
