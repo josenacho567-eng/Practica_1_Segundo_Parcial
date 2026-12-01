@@ -1,13 +1,21 @@
 package com.example.practica_1_segundo_parcial
 
+import com.example.practica_1_segundo_parcial.data.local.DisneyCacheEntity
+import com.example.practica_1_segundo_parcial.data.local.FavoritoDisneyEntity
+import com.example.practica_1_segundo_parcial.data.local.FavoritoMonsterEntity
 import com.example.practica_1_segundo_parcial.data.local.FavoritoSimpsonsEntity
+import com.example.practica_1_segundo_parcial.data.local.SimpsonsCacheEntity
 import com.example.practica_1_segundo_parcial.data.mapper.aEntidad
+import com.example.practica_1_segundo_parcial.data.mapper.aEntidadCache
+import com.example.practica_1_segundo_parcial.data.mapper.aFavoritoItem
 import com.example.practica_1_segundo_parcial.data.mapper.aResumen
 import com.example.practica_1_segundo_parcial.data.mapper.toDomain
 import com.example.practica_1_segundo_parcial.data.remote.dto.DisneyResponseDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.MonsterItemDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.SimpsonsResponseDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.TriviaResponseDto
+import com.example.practica_1_segundo_parcial.model.DisneyResumen
+import com.example.practica_1_segundo_parcial.model.OrigenFavorito
 import com.example.practica_1_segundo_parcial.model.SimpsonsResumen
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -182,5 +190,76 @@ class DtoAndMapperTest {
         val q = domain.results.first()
         assertEquals("A plumber", q.correctAnswer)
         assertEquals(3, q.incorrectAnswers.size)
+    }
+
+    @Test
+    fun entidadesYFavoritosMapeanAFavoritoItemGlobal() {
+        val simpsonItem = SimpsonsResumen(
+            id = 1,
+            nombre = "Homer Simpson",
+            ocupacion = "Safety Inspector",
+            estado = "Alive",
+            imagenUrl = "https://cdn.thesimpsonsapi.com/500/character/1.webp"
+        ).aFavoritoItem()
+        assertEquals(OrigenFavorito.SIMPSONS, simpsonItem.origen)
+        assertEquals("Safety Inspector", simpsonItem.subtitulo)
+        assertEquals("Estado: Alive", simpsonItem.detalleSecundario)
+
+        val disneyItem = FavoritoDisneyEntity(
+            id = 112,
+            nombre = "Mickey Mouse",
+            imagenUrl = "https://example.com/mickey.png"
+        ).aFavoritoItem()
+        assertEquals(OrigenFavorito.DISNEY, disneyItem.origen)
+        assertEquals("Mickey Mouse", disneyItem.nombre)
+
+        val monsterItem = FavoritoMonsterEntity(
+            id = 25,
+            nombre = "Bazelgeuse",
+            imagenUrl = null
+        ).aFavoritoItem()
+        assertEquals(OrigenFavorito.MONSTER_HUNTER, monsterItem.origen)
+        assertEquals("Bazelgeuse", monsterItem.nombre)
+    }
+
+    @Test
+    fun simpsonsResumenYCacheEntityMapeanBidireccionalmente() {
+        val resumen = SimpsonsResumen(
+            id = 3,
+            nombre = "Bart Simpson",
+            ocupacion = "Student",
+            estado = "Alive",
+            imagenUrl = "https://cdn.thesimpsonsapi.com/500/character/3.webp"
+        )
+
+        val cache: SimpsonsCacheEntity = resumen.aEntidadCache(pagina = 2)
+        assertEquals(resumen.id, cache.id)
+        assertEquals(resumen.nombre, cache.nombre)
+        assertEquals(resumen.ocupacion, cache.ocupacion)
+        assertEquals(resumen.estado, cache.estado)
+        assertEquals(resumen.imagenUrl, cache.imagenUrl)
+        assertEquals(2, cache.pagina)
+
+        assertEquals(resumen, cache.aResumen())
+    }
+
+    @Test
+    fun disneyResumenFavoritoYCacheMapeanBidireccionalmente() {
+        val resumen = DisneyResumen(
+            id = 112,
+            nombre = "Mickey Mouse",
+            imagenUrl = "https://example.com/mickey.png"
+        )
+
+        val favorito: FavoritoDisneyEntity = resumen.aEntidad()
+        assertEquals(resumen, favorito.aResumen())
+
+        val cache: DisneyCacheEntity = resumen.aEntidadCache()
+        assertEquals(resumen, cache.aResumen())
+
+        val global = resumen.aFavoritoItem()
+        assertEquals(OrigenFavorito.DISNEY, global.origen)
+        assertEquals(112, global.id)
+        assertEquals("Mickey Mouse", global.nombre)
     }
 }
