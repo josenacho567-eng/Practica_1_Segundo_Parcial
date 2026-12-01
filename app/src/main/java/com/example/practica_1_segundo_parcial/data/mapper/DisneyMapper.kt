@@ -1,5 +1,6 @@
 package com.example.practica_1_segundo_parcial.data.mapper
 
+import com.example.practica_1_segundo_parcial.data.local.DisneyCacheEntity
 import com.example.practica_1_segundo_parcial.data.local.FavoritoDisneyEntity
 import com.example.practica_1_segundo_parcial.data.remote.dto.DisneyCharacterDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.DisneyInfoDto
@@ -44,9 +45,8 @@ fun FavoritoDisneyEntity.aResumen(): DisneyResumen =
 fun DisneyResumen.aEntidad(): FavoritoDisneyEntity =
     FavoritoDisneyEntity(id = id, nombre = nombre, imagenUrl = imagenUrl)
 
-//Para mas tarde
 
-//fun DisneyCacheEntity.aResumen(): DisneyResumen =
-//    DisneyResumen(id = id, nombre = nombre, imagenUrl = imagenUrl)
-//fun DisneyResumen.aEntidadCache(): DisneyCacheEntity =
-//    DisneyCacheEntity(id = id, nombre = nombre, imagenUrl = imagenUrl)
+fun DisneyCacheEntity.aResumen(): DisneyResumen =
+    DisneyResumen(id = id, nombre = nombre, imagenUrl = imagenUrl)
+fun DisneyResumen.aEntidadCache(): DisneyCacheEntity =
+    DisneyCacheEntity(id = id, nombre = nombre, imagenUrl = imagenUrl)
