@@ -1,4 +1,4 @@
-package com.example.practica_1_segundo_parcial.data
+package com.example.practica_1_segundo_parcial.data.repository.disney
 
 import com.example.practica_1_segundo_parcial.data.mapper.toDomain
 import com.example.practica_1_segundo_parcial.data.remote.DisneyApiService
