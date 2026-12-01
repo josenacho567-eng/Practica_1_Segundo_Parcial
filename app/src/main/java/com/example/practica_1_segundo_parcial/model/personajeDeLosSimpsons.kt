@@ -11,3 +11,5 @@ data class personajeDeLosSimpsons(
     val imageUrl: String?,
     val status: String?
 )
+
+

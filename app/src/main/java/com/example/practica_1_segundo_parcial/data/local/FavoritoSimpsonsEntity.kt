@@ -6,7 +6,9 @@ import androidx.room.PrimaryKey
 @Entity(tableName = "favoritos_simpsons")
 data class FavoritoSimpsonsEntity(
     @PrimaryKey val id: Int,
-    val name: String,
-    val imageUrl: String?,
+    val nombre: String,
+    val ocupacion: String? = null,
+    val estado: String? = null,
+    val imagenUrl: String?,
     val agregadoEn: Long = System.currentTimeMillis()
 )

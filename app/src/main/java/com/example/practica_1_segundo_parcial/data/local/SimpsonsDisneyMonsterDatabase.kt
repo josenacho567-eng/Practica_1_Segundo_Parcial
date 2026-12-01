@@ -11,7 +11,7 @@ import androidx.room.RoomDatabase
         FavoritoDisneyEntity::class,
         FavoritoMonsterEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class SimpsonsDisneyMonsterDatabase : RoomDatabase() {
@@ -26,8 +26,11 @@ abstract class SimpsonsDisneyMonsterDatabase : RoomDatabase() {
                 instancia ?: Room.databaseBuilder(
                     context.applicationContext,
                     SimpsonsDisneyMonsterDatabase::class.java,
-                    "pokedex.db"
-                ).build().also { instancia = it }
+                    "PersonajesSimpsonsMonsterDisney.db"
+                )
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .build()
+                    .also { instancia = it }
             }
     }
 }
