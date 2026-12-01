@@ -1,8 +1,10 @@
 package com.example.practica_1_segundo_parcial.data.mapper
 
+import com.example.practica_1_segundo_parcial.data.local.FavoritoSimpsonsEntity
 import com.example.practica_1_segundo_parcial.data.remote.dto.SimpsonsCharacterDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.SimpsonsResponseDto
 import com.example.practica_1_segundo_parcial.model.SimpsonsResponse
+import com.example.practica_1_segundo_parcial.model.SimpsonsResumen
 import com.example.practica_1_segundo_parcial.model.personajeDeLosSimpsons
 
 private const val SIMPSONS_CDN_URL = "https://cdn.thesimpsonsapi.com/500"
@@ -28,3 +30,30 @@ fun SimpsonsCharacterDto.toDomain(): personajeDeLosSimpsons = personajeDeLosSimp
     },
     status = status?.takeIf { it.isNotBlank() }
 )
+
+fun personajeDeLosSimpsons.aResumen(): SimpsonsResumen = SimpsonsResumen(
+    id = id,
+    nombre = name,
+    ocupacion = occupation,
+    estado = status,
+    imagenUrl = imageUrl
+)
+
+fun SimpsonsCharacterDto.aResumen(): SimpsonsResumen = toDomain().aResumen()
+
+fun FavoritoSimpsonsEntity.aResumen(): SimpsonsResumen = SimpsonsResumen(
+    id = id,
+    nombre = nombre,
+    ocupacion = ocupacion,
+    estado = estado,
+    imagenUrl = imagenUrl
+)
+
+fun SimpsonsResumen.aEntidad(): FavoritoSimpsonsEntity = FavoritoSimpsonsEntity(
+    id = id,
+    nombre = nombre,
+    ocupacion = ocupacion,
+    estado = estado,
+    imagenUrl = imagenUrl
+)
+

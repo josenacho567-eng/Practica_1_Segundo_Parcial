@@ -8,13 +8,13 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface FavoritoMonsterDao {
-    @Query("SELECT * FROM favoritos ORDER BY agregadoEn DESC")
+    @Query("SELECT * FROM favoritos_Monster ORDER BY agregadoEn DESC")
     fun observarFavoritos(): Flow<List<FavoritoMonsterEntity>>
     // Solo los ids: basta para pintar el corazon relleno o vacio.
-    @Query("SELECT id FROM favoritos")
+    @Query("SELECT id FROM favoritos_Monster")
     fun observarIdsFavoritos(): Flow<List<Int>>
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertar(favorito: FavoritoMonsterEntity)
-    @Query("DELETE FROM favoritos WHERE id = :id")
+    @Query("DELETE FROM favoritos_Monster WHERE id = :id")
     suspend fun eliminarPorId(id: Int)
 }

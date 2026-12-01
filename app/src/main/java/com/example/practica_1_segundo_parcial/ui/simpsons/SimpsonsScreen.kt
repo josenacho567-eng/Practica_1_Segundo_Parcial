@@ -9,22 +9,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -34,8 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.example.practica_1_segundo_parcial.model.SimpsonsResponse
+import com.example.practica_1_segundo_parcial.model.SimpsonsResumen
 import com.example.practica_1_segundo_parcial.model.personajeDeLosSimpsons
+import com.example.practica_1_segundo_parcial.ui.components.SimpsonsCard
 import com.example.practica_1_segundo_parcial.ui.theme.Practica_1_Segundo_ParcialTheme
 
 @Composable
@@ -46,7 +41,9 @@ fun SimpsonsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     SimpsonsScreen(
         state = state,
-        onLoadPage = { viewModel.load(it) },
+        onLoadPage = viewModel::load,
+        onSelectCharacter = viewModel::seleccionarPersonaje,
+        onDismissDetail = viewModel::cerrarDetalle,
         modifier = modifier
     )
 }
@@ -55,10 +52,10 @@ fun SimpsonsScreen(
 fun SimpsonsScreen(
     state: SimpsonsState,
     onLoadPage: (Int) -> Unit,
+    onSelectCharacter: (Int) -> Unit,
+    onDismissDetail: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var selectedCharacterId by rememberSaveable { mutableStateOf<Int?>(null) }
-
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -96,8 +93,8 @@ fun SimpsonsScreen(
             }
 
             is SimpsonsState.Content -> {
-                val characters = current.response.results
-                if (characters.isEmpty()) {
+                val resumenes = current.resumenes
+                if (resumenes.isEmpty()) {
                     Text("No se encontraron personajes en esta página.")
                 }
 
@@ -105,162 +102,147 @@ fun SimpsonsScreen(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(characters, key = { it.id }) { character ->
-                        Card(
-                            onClick = { selectedCharacterId = character.id },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                AsyncImage(
-                                    model = character.imageUrl,
-                                    contentDescription = character.name,
-                                    modifier = Modifier.size(80.dp),
-                                    contentScale = ContentScale.Crop
-                                )
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Column {
-                                    Text(
-                                        text = character.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    character.occupation?.let {
-                                        Text(
-                                            text = it,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    character.status?.let {
-                                        Text(
-                                            text = "Estado: $it",
-                                            style = MaterialTheme.typography.bodySmall
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                    items(resumenes, key = { it.id }) { resumen ->
+                        SimpsonsCard(
+                            resumen = resumen,
+                            onClick = { onSelectCharacter(resumen.id) }
+                        )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(
-                        onClick = { onLoadPage(current.page - 1) },
-                        enabled = current.page > 1 && current.response.prev != null
-                    ) {
-                        Text("Anterior")
-                    }
+                SimpsonsPaginationBar(
+                    page = current.page,
+                    totalPages = current.totalPages,
+                    hasPreviousPage = current.hasPreviousPage,
+                    hasNextPage = current.hasNextPage,
+                    onPrevious = { onLoadPage(current.page - 1) },
+                    onNext = { onLoadPage(current.page + 1) }
+                )
 
-                    Text("${current.page} / ${current.response.pages}")
-
-                    TextButton(
-                        onClick = { onLoadPage(current.page + 1) },
-                        enabled = current.page < current.response.pages && current.response.next != null
-                    ) {
-                        Text("Siguiente")
-                    }
-                }
-
-                selectedCharacterId?.let { id ->
-                    characters.firstOrNull { it.id == id }?.let { character ->
-                        AlertDialog(
-                            onDismissRequest = { selectedCharacterId = null },
-                            title = { Text(character.name) },
-                            text = {
-                                LazyColumn(
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    item {
-                                        AsyncImage(
-                                            model = character.imageUrl,
-                                            contentDescription = character.name,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(200.dp),
-                                            contentScale = ContentScale.Fit
-                                        )
-                                    }
-                                    item {
-                                        Text("Edad: ${character.age ?: "Desconocida"}")
-                                        Text("Fecha de Nacimiento: ${character.birthdate ?: "Desconocida"}")
-                                        Text("Género: ${character.gender ?: "Desconocido"}")
-                                        Text("Ocupación: ${character.occupation ?: "Desconocida"}")
-                                        Text("Estado: ${character.status ?: "Desconocido"}")
-                                    }
-                                    character.phrases.takeIf { it.isNotEmpty() }?.let { phrases ->
-                                        item {
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Text(
-                                                "Frases célebres:",
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-                                        items(phrases) { phrase ->
-                                            Text(
-                                                "• \"$phrase\"",
-                                                style = MaterialTheme.typography.bodySmall
-                                            )
-                                        }
-                                    }
-                                }
-                            },
-                            confirmButton = {
-                                TextButton(onClick = { selectedCharacterId = null }) {
-                                    Text("Cerrar")
-                                }
-                            }
-                        )
-                    }
+                current.personajeSeleccionado?.let { personaje ->
+                    SimpsonsDetailDialog(
+                        personaje = personaje,
+                        onDismiss = onDismissDetail
+                    )
                 }
             }
         }
     }
 }
 
-private val sampleSimpsonsCharacters = listOf(
-    personajeDeLosSimpsons(
+@Composable
+private fun SimpsonsPaginationBar(
+    page: Int,
+    totalPages: Int,
+    hasPreviousPage: Boolean,
+    hasNextPage: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TextButton(
+            onClick = onPrevious,
+            enabled = hasPreviousPage
+        ) {
+            Text("Anterior")
+        }
+
+        Text("$page / $totalPages")
+
+        TextButton(
+            onClick = onNext,
+            enabled = hasNextPage
+        ) {
+            Text("Siguiente")
+        }
+    }
+}
+
+@Composable
+private fun SimpsonsDetailDialog(
+    personaje: personajeDeLosSimpsons,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(personaje.name) },
+        text = {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item {
+                    AsyncImage(
+                        model = personaje.imageUrl,
+                        contentDescription = personaje.name,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+                item {
+                    Text("Edad: ${personaje.age ?: "Desconocida"}")
+                    Text("Fecha de Nacimiento: ${personaje.birthdate ?: "Desconocida"}")
+                    Text("Género: ${personaje.gender ?: "Desconocido"}")
+                    Text("Ocupación: ${personaje.occupation ?: "Desconocida"}")
+                    Text("Estado: ${personaje.status ?: "Desconocido"}")
+                }
+                personaje.phrases.takeIf { it.isNotEmpty() }?.let { phrases ->
+                    item {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            "Frases célebres:",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    items(phrases) { phrase ->
+                        Text(
+                            "• \"$phrase\"",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cerrar")
+            }
+        }
+    )
+}
+
+private val sampleSimpsonsResumenes = listOf(
+    SimpsonsResumen(
         id = 1,
-        name = "Homer Simpson",
-        age = 39,
-        birthdate = "1956-05-12",
-        gender = "Male",
-        occupation = "Safety Inspector",
-        phrases = listOf("Doh!", "Why you little...!"),
-        imageUrl = "https://cdn.thesimpsonsapi.com/500/character/1.webp",
-        status = "Alive"
+        nombre = "Homer Simpson",
+        ocupacion = "Safety Inspector",
+        estado = "Alive",
+        imagenUrl = "https://cdn.thesimpsonsapi.com/500/character/1.webp"
     ),
-    personajeDeLosSimpsons(
+    SimpsonsResumen(
         id = 2,
-        name = "Marge Simpson",
-        age = 39,
-        birthdate = null,
-        gender = "Female",
-        occupation = "Unemployed",
-        phrases = listOf("Hrmmm...", "Oh, Homie!"),
-        imageUrl = "https://cdn.thesimpsonsapi.com/500/character/2.webp",
-        status = "Alive"
+        nombre = "Marge Simpson",
+        ocupacion = "Unemployed",
+        estado = "Alive",
+        imagenUrl = "https://cdn.thesimpsonsapi.com/500/character/2.webp"
     )
 )
 
 private val sampleSimpsonsState = SimpsonsState.Content(
     page = 1,
-    response = SimpsonsResponse(
-        count = 1182,
-        next = "https://thesimpsonsapi.com/api/characters?page=2",
-        prev = null,
-        pages = 60,
-        results = sampleSimpsonsCharacters
-    )
+    totalPages = 60,
+    hasPreviousPage = false,
+    hasNextPage = true,
+    resumenes = sampleSimpsonsResumenes
 )
 
 @Preview(showBackground = true)
@@ -269,7 +251,9 @@ fun SimpsonsScreenPreview() {
     Practica_1_Segundo_ParcialTheme {
         SimpsonsScreen(
             state = sampleSimpsonsState,
-            onLoadPage = {}
+            onLoadPage = {},
+            onSelectCharacter = {},
+            onDismissDetail = {}
         )
     }
 }

@@ -1,10 +1,14 @@
 package com.example.practica_1_segundo_parcial
 
+import com.example.practica_1_segundo_parcial.data.local.FavoritoSimpsonsEntity
+import com.example.practica_1_segundo_parcial.data.mapper.aEntidad
+import com.example.practica_1_segundo_parcial.data.mapper.aResumen
 import com.example.practica_1_segundo_parcial.data.mapper.toDomain
 import com.example.practica_1_segundo_parcial.data.remote.dto.DisneyResponseDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.MonsterItemDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.SimpsonsResponseDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.TriviaResponseDto
+import com.example.practica_1_segundo_parcial.model.SimpsonsResumen
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import org.junit.Assert.assertEquals
@@ -83,6 +87,40 @@ class DtoAndMapperTest {
         assertEquals("Homer Simpson", homer.name)
         assertEquals("https://cdn.thesimpsonsapi.com/500/character/1.webp", homer.imageUrl)
         assertEquals(listOf("Doh!"), homer.phrases)
+
+        val resumen = homer.aResumen()
+        assertEquals(
+            SimpsonsResumen(
+                id = 1,
+                nombre = "Homer Simpson",
+                ocupacion = "Safety Inspector",
+                estado = "Alive",
+                imagenUrl = "https://cdn.thesimpsonsapi.com/500/character/1.webp"
+            ),
+            resumen
+        )
+        assertEquals(resumen, dto.results!!.first().aResumen())
+    }
+
+    @Test
+    fun simpsonsResumenYFavoritoEntityMapeanBidireccionalmente() {
+        val resumen = SimpsonsResumen(
+            id = 2,
+            nombre = "Marge Simpson",
+            ocupacion = "Homemaker",
+            estado = "Alive",
+            imagenUrl = "https://cdn.thesimpsonsapi.com/500/character/2.webp"
+        )
+
+        val entidad: FavoritoSimpsonsEntity = resumen.aEntidad()
+        assertEquals(resumen.id, entidad.id)
+        assertEquals(resumen.nombre, entidad.nombre)
+        assertEquals(resumen.ocupacion, entidad.ocupacion)
+        assertEquals(resumen.estado, entidad.estado)
+        assertEquals(resumen.imagenUrl, entidad.imagenUrl)
+
+        val resumenRecuperado = entidad.aResumen()
+        assertEquals(resumen, resumenRecuperado)
     }
 
     @Test
