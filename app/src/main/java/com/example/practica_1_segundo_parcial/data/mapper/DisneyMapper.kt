@@ -1,10 +1,12 @@
 package com.example.practica_1_segundo_parcial.data.mapper
 
+import com.example.practica_1_segundo_parcial.data.local.DisneyCacheEntity
 import com.example.practica_1_segundo_parcial.data.local.FavoritoDisneyEntity
 import com.example.practica_1_segundo_parcial.data.remote.dto.DisneyCharacterDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.DisneyInfoDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.DisneyResponseDto
 import com.example.practica_1_segundo_parcial.model.Data
+import com.example.practica_1_segundo_parcial.model.DisneyResumen
 import com.example.practica_1_segundo_parcial.model.FavoritoItem
 import com.example.practica_1_segundo_parcial.model.Info
 import com.example.practica_1_segundo_parcial.model.OrigenFavorito
@@ -36,7 +38,44 @@ fun DisneyInfoDto.toDomain(): Info = Info(
     totalPages = (totalPages ?: 1).coerceAtLeast(1)
 )
 
+fun Data.aResumen(): DisneyResumen = DisneyResumen(
+    id = _id,
+    nombre = name,
+    imagenUrl = imageUrl
+)
+
+fun FavoritoDisneyEntity.aResumen(): DisneyResumen = DisneyResumen(
+    id = id,
+    nombre = nombre,
+    imagenUrl = imagenUrl
+)
+
+fun DisneyResumen.aEntidad(): FavoritoDisneyEntity = FavoritoDisneyEntity(
+    id = id,
+    nombre = nombre,
+    imagenUrl = imagenUrl
+)
+
+fun DisneyCacheEntity.aResumen(): DisneyResumen = DisneyResumen(
+    id = id,
+    nombre = nombre,
+    imagenUrl = imagenUrl
+)
+
+fun DisneyResumen.aEntidadCache(): DisneyCacheEntity = DisneyCacheEntity(
+    id = id,
+    nombre = nombre,
+    imagenUrl = imagenUrl
+)
+
 fun FavoritoDisneyEntity.aFavoritoItem(): FavoritoItem = FavoritoItem(
+    id = id,
+    origen = OrigenFavorito.DISNEY,
+    nombre = nombre,
+    imagenUrl = imagenUrl
+)
+
+fun DisneyResumen.aFavoritoItem(): FavoritoItem = FavoritoItem(
     id = id,
     origen = OrigenFavorito.DISNEY,
     nombre = nombre,

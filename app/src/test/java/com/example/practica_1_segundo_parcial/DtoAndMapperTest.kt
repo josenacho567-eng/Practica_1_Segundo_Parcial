@@ -1,5 +1,6 @@
 package com.example.practica_1_segundo_parcial
 
+import com.example.practica_1_segundo_parcial.data.local.DisneyCacheEntity
 import com.example.practica_1_segundo_parcial.data.local.FavoritoDisneyEntity
 import com.example.practica_1_segundo_parcial.data.local.FavoritoMonsterEntity
 import com.example.practica_1_segundo_parcial.data.local.FavoritoSimpsonsEntity
@@ -13,6 +14,7 @@ import com.example.practica_1_segundo_parcial.data.remote.dto.DisneyResponseDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.MonsterItemDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.SimpsonsResponseDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.TriviaResponseDto
+import com.example.practica_1_segundo_parcial.model.DisneyResumen
 import com.example.practica_1_segundo_parcial.model.OrigenFavorito
 import com.example.practica_1_segundo_parcial.model.SimpsonsResumen
 import com.google.gson.Gson
@@ -239,5 +241,25 @@ class DtoAndMapperTest {
         assertEquals(2, cache.pagina)
 
         assertEquals(resumen, cache.aResumen())
+    }
+
+    @Test
+    fun disneyResumenFavoritoYCacheMapeanBidireccionalmente() {
+        val resumen = DisneyResumen(
+            id = 112,
+            nombre = "Mickey Mouse",
+            imagenUrl = "https://example.com/mickey.png"
+        )
+
+        val favorito: FavoritoDisneyEntity = resumen.aEntidad()
+        assertEquals(resumen, favorito.aResumen())
+
+        val cache: DisneyCacheEntity = resumen.aEntidadCache()
+        assertEquals(resumen, cache.aResumen())
+
+        val global = resumen.aFavoritoItem()
+        assertEquals(OrigenFavorito.DISNEY, global.origen)
+        assertEquals(112, global.id)
+        assertEquals("Mickey Mouse", global.nombre)
     }
 }

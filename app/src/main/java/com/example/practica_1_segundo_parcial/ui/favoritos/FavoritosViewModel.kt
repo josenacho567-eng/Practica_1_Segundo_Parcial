@@ -5,7 +5,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.practica_1_segundo_parcial.data.local.SimpsonsDisneyMonsterDatabase
-import com.example.practica_1_segundo_parcial.data.repository.favoritos.FavoritosGlobalRepository
+import com.example.practica_1_segundo_parcial.data.mapper.aFavoritoItem
+import com.example.practica_1_segundo_parcial.data.repository.disney.FavoritosDisneyRepository
+import com.example.practica_1_segundo_parcial.data.repository.monster.FavoritosMonsterRepository
+import com.example.practica_1_segundo_parcial.data.repository.simpsons.FavoritosSimpsonsRepository
 import com.example.practica_1_segundo_parcial.model.FavoritoItem
 import com.example.practica_1_segundo_parcial.model.OrigenFavorito
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +26,9 @@ data class FavoritosUiState(
 
 class FavoritosViewModel internal constructor(
     application: Application,
-    private val repositorio: FavoritosGlobalRepository,
+    private val simpsonsFavoritos: FavoritosSimpsonsRepository,
+    private val disneyFavoritos: FavoritosDisneyRepository,
+    private val monsterFavoritos: FavoritosMonsterRepository,
     origenInicial: OrigenFavorito? = null
 ) : AndroidViewModel(application) {
 
@@ -32,8 +37,14 @@ class FavoritosViewModel internal constructor(
         savedStateHandle: SavedStateHandle
     ) : this(
         application = application,
-        repositorio = FavoritosGlobalRepository.crear(
-            SimpsonsDisneyMonsterDatabase.obtener(application)
+        simpsonsFavoritos = FavoritosSimpsonsRepository(
+            SimpsonsDisneyMonsterDatabase.obtener(application).favoritoSimpsonsDao()
+        ),
+        disneyFavoritos = FavoritosDisneyRepository(
+            SimpsonsDisneyMonsterDatabase.obtener(application).favoritoDisneyDao()
+        ),
+        monsterFavoritos = FavoritosMonsterRepository(
+            SimpsonsDisneyMonsterDatabase.obtener(application).favoritoMonsterDao()
         ),
         origenInicial = savedStateHandle.get<String>(ARG_ORIGEN)
             ?.let { nombre -> OrigenFavorito.entries.firstOrNull { it.name == nombre } }
@@ -42,9 +53,16 @@ class FavoritosViewModel internal constructor(
     private val _filtroOrigen = MutableStateFlow(origenInicial)
 
     val uiState: StateFlow<FavoritosUiState> = combine(
-        repositorio.observarTodos(),
+        simpsonsFavoritos.observarFavoritos(),
+        disneyFavoritos.observarFavoritos(),
+        monsterFavoritos.observarFavoritos(),
         _filtroOrigen
-    ) { todos, filtro ->
+    ) { simpsons, disney, monsters, filtro ->
+        val todos = buildList {
+            addAll(simpsons.map { it.aFavoritoItem() })
+            addAll(disney.map { it.aFavoritoItem() })
+            addAll(monsters.map { it.aFavoritoItem() })
+        }
         val filtrados = if (filtro == null) todos else todos.filter { it.origen == filtro }
         FavoritosUiState(
             favoritos = filtrados,
@@ -62,7 +80,13 @@ class FavoritosViewModel internal constructor(
     }
 
     fun quitar(item: FavoritoItem) {
-        viewModelScope.launch { repositorio.quitar(item) }
+        viewModelScope.launch {
+            when (item.origen) {
+                OrigenFavorito.SIMPSONS -> simpsonsFavoritos.quitar(item.id)
+                OrigenFavorito.DISNEY -> disneyFavoritos.quitar(item.id)
+                OrigenFavorito.MONSTER_HUNTER -> monsterFavoritos.quitar(item.id)
+            }
+        }
     }
 
     companion object {
