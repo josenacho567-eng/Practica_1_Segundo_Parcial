@@ -1,3 +1,13 @@
 package com.example.practica_1_segundo_parcial.data.local
+import androidx.room.Entity
+import androidx.room.PrimaryKey
 
-data class FavoritoMonsterEntity()
+@Entity(tableName = "favoritos")
+data class FavoritoMonsterEntity(
+    @PrimaryKey val id: Int,
+    val nombre: String,
+    val imagenUrl: String?,
+    val agregadoEn: Long = System.currentTimeMillis()
+)
+
+
