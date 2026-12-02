@@ -1,7 +1,8 @@
 package com.example.practica_1_segundo_parcial.ui.detail
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.practica_1_segundo_parcial.data.MonsterRepository
 import com.example.practica_1_segundo_parcial.modelMonster.MonsterItem
@@ -23,10 +24,11 @@ data class MonsterDetailUiState(
  * y consulta directamente el repositorio remoto.
  */
 class MonsterDetailViewModel(
+    application: Application,
     savedStateHandle: SavedStateHandle
-) : ViewModel() {
+) : AndroidViewModel(application) {
 
-    private val repositorio: MonsterRepository = MonsterRepository.instance
+    private val repositorio: MonsterRepository = MonsterRepository(application)
     private val monsterId: Int = checkNotNull(savedStateHandle.get<Int>(ARG_MONSTER_ID))
 
     private val _uiState = MutableStateFlow(MonsterDetailUiState())

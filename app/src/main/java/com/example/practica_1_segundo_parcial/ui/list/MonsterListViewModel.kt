@@ -1,6 +1,7 @@
 package com.example.practica_1_segundo_parcial.ui.list
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.practica_1_segundo_parcial.data.MonsterRepository
 import com.example.practica_1_segundo_parcial.modelMonster.MonsterItem
@@ -31,7 +32,6 @@ data class MonsterListUiState(
 )
 
 private data class EstadoRed(
-    val listaCompleta: List<MonsterItem> = emptyList(),
     val cargando: Boolean = true,
     val error: String? = null
 )
@@ -46,17 +46,19 @@ private data class EstadoFiltros(
  * ViewModel de la lista de monstruos (patron MVVM + StateFlow) usando unicamente el repositorio remoto.
  */
 class MonsterListViewModel(
-    private val repositorio: MonsterRepository = MonsterRepository.instance
-) : ViewModel() {
+    application: Application
+) : AndroidViewModel(application) {
+    private val repositorio = MonsterRepository(application)
 
     private val _estadoRed = MutableStateFlow(EstadoRed())
     private val _filtros = MutableStateFlow(EstadoFiltros())
 
     val uiState: StateFlow<MonsterListUiState> = combine(
+        repositorio.observarMonstruos(),
         _estadoRed,
         _filtros
-    ) { red, filtros ->
-        val filtrados = red.listaCompleta.filter { monstruo ->
+    ) { listaCompleta, red, filtros ->
+        val filtrados = listaCompleta.filter { monstruo ->
             val coincideTipo = when (filtros.filtroTipo) {
                 FiltroTipoMonstruo.TODOS -> true
                 FiltroTipoMonstruo.GRANDES -> monstruo.type.equals("large", ignoreCase = true)
@@ -86,7 +88,13 @@ class MonsterListViewModel(
     )
 
     init {
-        recargar()
+        viewModelScope.launch {
+            if (repositorio.hayMonstruosGuardados()) {
+                _estadoRed.update { it.copy(cargando = false) }
+            } else {
+                recargar()
+            }
+        }
     }
 
     /** Descarga la lista completa desde https://mhw-db.com/monsters (tambien sirve como Reintentar). */
@@ -95,7 +103,7 @@ class MonsterListViewModel(
         viewModelScope.launch {
             when (val resultado = repositorio.obtenerMonstruos()) {
                 is Resultado.Exito -> _estadoRed.update {
-                    it.copy(listaCompleta = resultado.datos, cargando = false, error = null)
+                    it.copy(cargando = false, error = null)
                 }
                 is Resultado.Error -> _estadoRed.update {
                     it.copy(cargando = false, error = resultado.mensaje)
