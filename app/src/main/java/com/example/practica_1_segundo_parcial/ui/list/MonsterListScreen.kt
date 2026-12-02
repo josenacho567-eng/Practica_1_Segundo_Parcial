@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -52,6 +53,7 @@ import com.example.practica_1_segundo_parcial.ui.theme.Practica_1_Segundo_Parcia
 fun MonsterListScreen(
     onMonsterClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onVerFavoritos: (() -> Unit)? = null,
     viewModel: MonsterListViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -64,6 +66,11 @@ fun MonsterListScreen(
                 title = { Text("Bestiario MHW") },
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 actions = {
+                    if (onVerFavoritos != null) {
+                        IconButton(onClick = onVerFavoritos) {
+                            Icon(Icons.Default.Favorite, contentDescription = "Ver favoritos")
+                        }
+                    }
                     IconButton(onClick = viewModel::recargar) {
                         Icon(Icons.Default.Refresh, contentDescription = "Actualizar")
                     }
@@ -83,6 +90,7 @@ fun MonsterListScreen(
             onReintentar = viewModel::recargar,
             onBusquedaChange = viewModel::actualizarBusqueda,
             onFiltroChange = viewModel::seleccionarFiltro,
+            onFavoritoClick = viewModel::alternarFavorito,
             modifier = Modifier.padding(paddingInterno)
         )
     }
@@ -96,6 +104,7 @@ fun MonsterListContent(
     onReintentar: () -> Unit,
     onBusquedaChange: (String) -> Unit,
     onFiltroChange: (FiltroTipoMonstruo) -> Unit,
+    onFavoritoClick: (MonsterItem) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val error = uiState.error
@@ -173,7 +182,9 @@ fun MonsterListContent(
                         items(uiState.monstruos, key = { it.id }) { monstruo ->
                             MonsterCard(
                                 monstruo = monstruo,
-                                onClick = { onMonsterClick(monstruo.id) }
+                                onClick = { onMonsterClick(monstruo.id) },
+                                esFavorito = monstruo.id in uiState.favoritosIds,
+                                onFavoritoClick = { onFavoritoClick(monstruo) }
                             )
                         }
 
@@ -244,35 +255,9 @@ private fun MonsterListContentPreview() {
                         species = "flying wyvern",
                         type = "large",
                         weaknesses = listOf(Weaknesse(null, "thunder", 3))
-                    ),
-                    MonsterItem(
-                        ailments = emptyList(),
-                        description = "A brutal elder dragon wreathed in flames.",
-                        elements = listOf("fire"),
-                        id = 45,
-                        locations = listOf(Location(5, "Elder's Recess", 16)),
-                        name = "Teostra",
-                        resistances = emptyList(),
-                        rewards = emptyList(),
-                        species = "elder dragon",
-                        type = "large",
-                        weaknesses = listOf(Weaknesse(null, "water", 3))
-                    ),
-                    MonsterItem(
-                        ailments = emptyList(),
-                        description = "Apex predator of the Coral Highlands.",
-                        elements = listOf("ice"),
-                        id = 31,
-                        locations = listOf(Location(2, "Coral Highlands", 15)),
-                        name = "Legiana",
-                        resistances = emptyList(),
-                        rewards = emptyList(),
-                        species = "flying wyvern",
-                        type = "large",
-                        weaknesses = listOf(Weaknesse(null, "thunder", 3))
                     )
                 ),
-                totalFiltrados = 4
+                totalFiltrados = 2
             ),
             onMonsterClick = {},
             onCargarMas = {},

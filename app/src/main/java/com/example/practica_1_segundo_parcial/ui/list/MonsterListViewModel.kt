@@ -1,8 +1,12 @@
 package com.example.practica_1_segundo_parcial.ui.list
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.practica_1_segundo_parcial.data.DefaultMonsterRepository
 import com.example.practica_1_segundo_parcial.data.MonsterRepository
+import com.example.practica_1_segundo_parcial.data.local.SimpsonsDisneyMonsterDatabase
+import com.example.practica_1_segundo_parcial.data.repository.monster.FavoritosMonsterRepository
 import com.example.practica_1_segundo_parcial.modelMonster.MonsterItem
 import com.example.practica_1_segundo_parcial.util.Resultado
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,11 +31,11 @@ data class MonsterListUiState(
     val error: String? = null,
     val hayMas: Boolean = false,
     val busqueda: String = "",
-    val filtroTipo: FiltroTipoMonstruo = FiltroTipoMonstruo.TODOS
+    val filtroTipo: FiltroTipoMonstruo = FiltroTipoMonstruo.TODOS,
+    val favoritosIds: Set<Int> = emptySet()
 )
 
 private data class EstadoRed(
-    val listaCompleta: List<MonsterItem> = emptyList(),
     val cargando: Boolean = true,
     val error: String? = null
 )
@@ -43,20 +47,34 @@ private data class EstadoFiltros(
 )
 
 /**
- * ViewModel de la lista de monstruos (patron MVVM + StateFlow) usando unicamente el repositorio remoto.
+ * ViewModel de la lista de monstruos (patrón MVVM + StateFlow + caché y favoritos en Room).
  */
-class MonsterListViewModel(
-    private val repositorio: MonsterRepository = MonsterRepository.instance
-) : ViewModel() {
+class MonsterListViewModel internal constructor(
+    application: Application,
+    private val repositorio: MonsterRepository,
+    private val favoritosRepositorio: FavoritosMonsterRepository
+) : AndroidViewModel(application) {
+
+    constructor(application: Application) : this(
+        application = application,
+        repositorio = DefaultMonsterRepository(
+            SimpsonsDisneyMonsterDatabase.obtener(application).monsterCacheDao()
+        ),
+        favoritosRepositorio = FavoritosMonsterRepository(
+            SimpsonsDisneyMonsterDatabase.obtener(application).favoritoMonsterDao()
+        )
+    )
 
     private val _estadoRed = MutableStateFlow(EstadoRed())
     private val _filtros = MutableStateFlow(EstadoFiltros())
 
     val uiState: StateFlow<MonsterListUiState> = combine(
+        repositorio.observarMonstruos(),
         _estadoRed,
-        _filtros
-    ) { red, filtros ->
-        val filtrados = red.listaCompleta.filter { monstruo ->
+        _filtros,
+        favoritosRepositorio.observarIds()
+    ) { listaCompleta, red, filtros, favoritosIds ->
+        val filtrados = listaCompleta.filter { monstruo ->
             val coincideTipo = when (filtros.filtroTipo) {
                 FiltroTipoMonstruo.TODOS -> true
                 FiltroTipoMonstruo.GRANDES -> monstruo.type.equals("large", ignoreCase = true)
@@ -77,7 +95,8 @@ class MonsterListViewModel(
             error = red.error,
             hayMas = visibles.size < filtrados.size,
             busqueda = filtros.busqueda,
-            filtroTipo = filtros.filtroTipo
+            filtroTipo = filtros.filtroTipo,
+            favoritosIds = favoritosIds
         )
     }.stateIn(
         scope = viewModelScope,
@@ -86,16 +105,22 @@ class MonsterListViewModel(
     )
 
     init {
-        recargar()
+        viewModelScope.launch {
+            if (repositorio.hayMonstruosGuardados()) {
+                _estadoRed.update { it.copy(cargando = false) }
+            } else {
+                recargar()
+            }
+        }
     }
 
-    /** Descarga la lista completa desde https://mhw-db.com/monsters (tambien sirve como Reintentar). */
+    /** Descarga la lista completa desde https://mhw-db.com/monsters y la guarda en Room. */
     fun recargar() {
         _estadoRed.update { it.copy(cargando = true, error = null) }
         viewModelScope.launch {
             when (val resultado = repositorio.obtenerMonstruos()) {
                 is Resultado.Exito -> _estadoRed.update {
-                    it.copy(listaCompleta = resultado.datos, cargando = false, error = null)
+                    it.copy(cargando = false, error = null)
                 }
                 is Resultado.Error -> _estadoRed.update {
                     it.copy(cargando = false, error = resultado.mensaje)
@@ -114,6 +139,17 @@ class MonsterListViewModel(
 
     fun seleccionarFiltro(filtro: FiltroTipoMonstruo) {
         _filtros.update { it.copy(filtroTipo = filtro, limiteMostrado = TAMANO_PAGINA) }
+    }
+
+    fun alternarFavorito(monstruo: MonsterItem) {
+        val esFavorito = monstruo.id in uiState.value.favoritosIds
+        viewModelScope.launch {
+            if (esFavorito) {
+                favoritosRepositorio.quitar(monstruo.id)
+            } else {
+                favoritosRepositorio.agregar(monstruo)
+            }
+        }
     }
 
     private companion object {
