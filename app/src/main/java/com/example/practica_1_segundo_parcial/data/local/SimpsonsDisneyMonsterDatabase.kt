@@ -13,9 +13,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         FavoritoDisneyEntity::class,
         FavoritoMonsterEntity::class,
         SimpsonsCacheEntity::class,
-        DisneyCacheEntity::class
+        DisneyCacheEntity::class,
+        MonsterCacheEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class SimpsonsDisneyMonsterDatabase : RoomDatabase() {
@@ -24,6 +25,7 @@ abstract class SimpsonsDisneyMonsterDatabase : RoomDatabase() {
     abstract fun favoritoMonsterDao(): FavoritoMonsterDao
     abstract fun simpsonsCacheDao(): SimpsonsCacheDao
     abstract fun disneyCacheDao(): DisneyCacheDao
+    abstract fun monsterCacheDao(): MonsterCacheDao
 
     companion object {
         @Volatile
@@ -56,6 +58,17 @@ abstract class SimpsonsDisneyMonsterDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRACION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `monster_cache` (" +
+                        "`id` INTEGER NOT NULL, " +
+                        "`json` TEXT NOT NULL, " +
+                        "PRIMARY KEY(`id`))"
+                )
+            }
+        }
+
         fun obtener(context: Context): SimpsonsDisneyMonsterDatabase =
             instancia ?: synchronized(this) {
                 instancia ?: Room.databaseBuilder(
@@ -63,7 +76,7 @@ abstract class SimpsonsDisneyMonsterDatabase : RoomDatabase() {
                     SimpsonsDisneyMonsterDatabase::class.java,
                     "PersonajesSimpsonsMonsterDisney.db"
                 )
-                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6)
+                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7)
                     .build()
                     .also { instancia = it }
             }

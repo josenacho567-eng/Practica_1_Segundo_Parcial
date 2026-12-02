@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.example.practica_1_segundo_parcial.data.DefaultMonsterRepository
 import com.example.practica_1_segundo_parcial.data.MonsterRepository
 import com.example.practica_1_segundo_parcial.data.local.SimpsonsDisneyMonsterDatabase
 import com.example.practica_1_segundo_parcial.data.repository.monster.FavoritosMonsterRepository
@@ -26,7 +27,7 @@ data class MonsterDetailUiState(
 
 /**
  * ViewModel del detalle de un monstruo. Recibe `monsterId` vía [SavedStateHandle]
- * y consulta el repositorio remoto y los favoritos de Room.
+ * y consulta el repositorio offline-first (caché Room + API) y los favoritos de Room.
  */
 class MonsterDetailViewModel internal constructor(
     application: Application,
@@ -41,7 +42,9 @@ class MonsterDetailViewModel internal constructor(
     ) : this(
         application = application,
         savedStateHandle = savedStateHandle,
-        repositorio = MonsterRepository.instance,
+        repositorio = DefaultMonsterRepository(
+            SimpsonsDisneyMonsterDatabase.obtener(application).monsterCacheDao()
+        ),
         favoritosRepositorio = FavoritosMonsterRepository(
             SimpsonsDisneyMonsterDatabase.obtener(application).favoritoMonsterDao()
         )

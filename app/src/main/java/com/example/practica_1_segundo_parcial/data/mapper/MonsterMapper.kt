@@ -1,6 +1,7 @@
 package com.example.practica_1_segundo_parcial.data.mapper
 
 import com.example.practica_1_segundo_parcial.data.local.FavoritoMonsterEntity
+import com.example.practica_1_segundo_parcial.data.local.MonsterCacheEntity
 import com.example.practica_1_segundo_parcial.data.remote.dto.AilmentDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.ConditionDto
 import com.example.practica_1_segundo_parcial.data.remote.dto.ItemDto
@@ -25,6 +26,9 @@ import com.example.practica_1_segundo_parcial.modelMonster.Resistance
 import com.example.practica_1_segundo_parcial.modelMonster.Reward
 import com.example.practica_1_segundo_parcial.modelMonster.Skill
 import com.example.practica_1_segundo_parcial.modelMonster.Weaknesse
+import com.google.gson.Gson
+
+private val monsterCacheGson = Gson()
 
 fun MonsterItemDto.toDomain(): MonsterItem = MonsterItem(
     id = id ?: 0,
@@ -116,3 +120,12 @@ fun MonsterItem.aEntidad(): FavoritoMonsterEntity = FavoritoMonsterEntity(
     nombre = name,
     imagenUrl = null
 )
+
+fun MonsterCacheEntity.toDomain(gson: Gson = monsterCacheGson): MonsterItem =
+    gson.fromJson(json, MonsterItem::class.java)
+
+fun MonsterItem.aEntidadCache(gson: Gson = monsterCacheGson): MonsterCacheEntity =
+    MonsterCacheEntity(
+        id = id,
+        json = gson.toJson(this)
+    )

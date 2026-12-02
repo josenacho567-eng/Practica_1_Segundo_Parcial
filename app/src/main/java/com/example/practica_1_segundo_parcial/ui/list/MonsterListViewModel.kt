@@ -3,6 +3,7 @@ package com.example.practica_1_segundo_parcial.ui.list
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.practica_1_segundo_parcial.data.DefaultMonsterRepository
 import com.example.practica_1_segundo_parcial.data.MonsterRepository
 import com.example.practica_1_segundo_parcial.data.local.SimpsonsDisneyMonsterDatabase
 import com.example.practica_1_segundo_parcial.data.repository.monster.FavoritosMonsterRepository
@@ -35,7 +36,6 @@ data class MonsterListUiState(
 )
 
 private data class EstadoRed(
-    val listaCompleta: List<MonsterItem> = emptyList(),
     val cargando: Boolean = true,
     val error: String? = null
 )
@@ -47,7 +47,7 @@ private data class EstadoFiltros(
 )
 
 /**
- * ViewModel de la lista de monstruos (patrón MVVM + StateFlow + Room Favoritos).
+ * ViewModel de la lista de monstruos (patrón MVVM + StateFlow + caché y favoritos en Room).
  */
 class MonsterListViewModel internal constructor(
     application: Application,
@@ -57,7 +57,9 @@ class MonsterListViewModel internal constructor(
 
     constructor(application: Application) : this(
         application = application,
-        repositorio = MonsterRepository.instance,
+        repositorio = DefaultMonsterRepository(
+            SimpsonsDisneyMonsterDatabase.obtener(application).monsterCacheDao()
+        ),
         favoritosRepositorio = FavoritosMonsterRepository(
             SimpsonsDisneyMonsterDatabase.obtener(application).favoritoMonsterDao()
         )
@@ -67,11 +69,12 @@ class MonsterListViewModel internal constructor(
     private val _filtros = MutableStateFlow(EstadoFiltros())
 
     val uiState: StateFlow<MonsterListUiState> = combine(
+        repositorio.observarMonstruos(),
         _estadoRed,
         _filtros,
         favoritosRepositorio.observarIds()
-    ) { red, filtros, favoritosIds ->
-        val filtrados = red.listaCompleta.filter { monstruo ->
+    ) { listaCompleta, red, filtros, favoritosIds ->
+        val filtrados = listaCompleta.filter { monstruo ->
             val coincideTipo = when (filtros.filtroTipo) {
                 FiltroTipoMonstruo.TODOS -> true
                 FiltroTipoMonstruo.GRANDES -> monstruo.type.equals("large", ignoreCase = true)
@@ -102,16 +105,22 @@ class MonsterListViewModel internal constructor(
     )
 
     init {
-        recargar()
+        viewModelScope.launch {
+            if (repositorio.hayMonstruosGuardados()) {
+                _estadoRed.update { it.copy(cargando = false) }
+            } else {
+                recargar()
+            }
+        }
     }
 
-    /** Descarga la lista completa desde https://mhw-db.com/monsters (también sirve como Reintentar). */
+    /** Descarga la lista completa desde https://mhw-db.com/monsters y la guarda en Room. */
     fun recargar() {
         _estadoRed.update { it.copy(cargando = true, error = null) }
         viewModelScope.launch {
             when (val resultado = repositorio.obtenerMonstruos()) {
                 is Resultado.Exito -> _estadoRed.update {
-                    it.copy(listaCompleta = resultado.datos, cargando = false, error = null)
+                    it.copy(cargando = false, error = null)
                 }
                 is Resultado.Error -> _estadoRed.update {
                     it.copy(cargando = false, error = resultado.mensaje)

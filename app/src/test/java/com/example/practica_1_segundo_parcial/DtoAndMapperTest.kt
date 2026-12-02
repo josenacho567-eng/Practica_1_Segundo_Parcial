@@ -4,6 +4,7 @@ import com.example.practica_1_segundo_parcial.data.local.DisneyCacheEntity
 import com.example.practica_1_segundo_parcial.data.local.FavoritoDisneyEntity
 import com.example.practica_1_segundo_parcial.data.local.FavoritoMonsterEntity
 import com.example.practica_1_segundo_parcial.data.local.FavoritoSimpsonsEntity
+import com.example.practica_1_segundo_parcial.data.local.MonsterCacheEntity
 import com.example.practica_1_segundo_parcial.data.local.SimpsonsCacheEntity
 import com.example.practica_1_segundo_parcial.data.mapper.aEntidad
 import com.example.practica_1_segundo_parcial.data.mapper.aEntidadCache
@@ -261,5 +262,32 @@ class DtoAndMapperTest {
         assertEquals(OrigenFavorito.DISNEY, global.origen)
         assertEquals(112, global.id)
         assertEquals("Mickey Mouse", global.nombre)
+    }
+
+    @Test
+    fun monsterItemYCacheEntityMapeanBidireccionalmente() {
+        val dto = gson.fromJson(
+            """
+            {
+              "id": 25,
+              "type": "large",
+              "species": "flying wyvern",
+              "elements": ["fire"],
+              "name": "Bazelgeuse",
+              "description": "A nefarious flying wyvern.",
+              "ailments": [],
+              "locations": [{"id": 1, "zoneCount": 17, "name": "Ancient Forest"}],
+              "resistances": [{"element": "fire", "condition": null}],
+              "weaknesses": [{"element": "thunder", "stars": 3, "condition": null}],
+              "rewards": []
+            }
+            """.trimIndent(),
+            MonsterItemDto::class.java
+        )
+        val dominio = dto.toDomain()
+
+        val cache: MonsterCacheEntity = dominio.aEntidadCache()
+        assertEquals(25, cache.id)
+        assertEquals(dominio, cache.toDomain())
     }
 }
